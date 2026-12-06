@@ -1782,32 +1782,65 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (!w) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.download = doc.name; document.body.appendChild(a); a.click(); a.remove(); }
             setTimeout(() => URL.revokeObjectURL(url), 60000);
         }
-        async function openProjectGutachten(entryId) {
+        // Soil reports of the open project, known before a tap: on the iPhone a window may only be
+        // opened directly in the tap, not after waiting for the database.
+        let gutachtenCache = null;   // { projectId, list: [{ ...entry, local }] }
+        async function refreshGutachtenCache(project) {
+            if (!project) return;
+            const list = [];
+            for (const e of projectDocList(project, 'bodengutachten')) list.push({ ...e, local: !!(await idbGet('documents', e.docId)) });
+            gutachtenCache = { projectId: project.id, list };
+        }
+        const driveViewUrl = id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+        function openInNewTab(url) {
+            const w = window.open(url, '_blank');
+            if (!w) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+        }
+        function openProjectGutachten(entryId) {
+            const id = window.currentOpenProjectId; if (!id) return;
+            const c = gutachtenCache?.projectId === id ? gutachtenCache.list : null;
+            const ref = c && (c.find(e => e.id === entryId) || c[0]);
+            // Not on this device but in Google Drive: open it there (no Google sign-in window needed)
+            if (ref && !ref.local && ref.driveId && !driveReady()) {
+                openInNewTab(driveViewUrl(ref.driveId));
+                showSaveToast('Bodengutachten wird in Google Drive geöffnet …');
+                return;
+            }
+            return openProjectGutachtenAsync(entryId);
+        }
+        async function openProjectGutachtenAsync(entryId) {
             const id = window.currentOpenProjectId; if (!id) return;
             const project = await idbGet('projects', id);
             const list = projectDocList(project, 'bodengutachten');
             const ref = list.find(e => e.id === entryId) || list[0];
             if (!ref) { showSaveToast('Kein Bodengutachten im Projekt hinterlegt.', true); return; }
-            if (!(await idbGet('documents', ref.docId)) && ref.driveId) {
+            if (!(await idbGet('documents', ref.docId))) {
+                if (!ref.driveId) { showSaveToast('Dieses Gutachten liegt nur auf dem Gerät, auf dem es hochgeladen wurde. Dort „In Google Drive sichern“ tippen, dann ist es auch hier verfügbar.', true); return; }
+                if (!driveReady()) { openInNewTab(driveViewUrl(ref.driveId)); showSaveToast('Bodengutachten wird in Google Drive geöffnet …'); return; }
                 try {
-                    if (!driveReady()) await connectDrive();
                     showSaveToast('Bodengutachten wird aus Google Drive geladen …');
                     await fetchDocFromDrive(project, 'bodengutachten', ref);
-                } catch (e) { console.error(e); showSaveToast((e.notFound ? '' : 'Google Drive: ') + driveErrorText(e), true); return; }
+                    refreshGutachtenCache(project);
+                } catch (e) {
+                    console.error(e);
+                    if (e.notFound) { showSaveToast(driveErrorText(e), true); return; }
+                    openInNewTab(driveViewUrl(ref.driveId)); return;
+                }
             }
             openDocumentById(ref.docId);
         }
         // "📄 Gutachten" in the modules: one report opens directly, several show a short list
-        async function openProjectBodengutachten(btn) {
-            const project = await idbGet('projects', window.currentOpenProjectId);
-            const list = projectDocList(project, 'bodengutachten');
+        function openProjectBodengutachten(btn) {
+            const id = window.currentOpenProjectId;
+            const list = gutachtenCache?.projectId === id ? gutachtenCache.list : null;
+            if (!list) { idbGet('projects', id).then(refreshGutachtenCache).then(() => openProjectBodengutachten(btn)); return; }
             document.getElementById('gutachten-menu')?.remove();
             if (list.length <= 1 || !btn) return openProjectGutachten(list[0]?.id);
             const r = btn.getBoundingClientRect();
             const menu = document.createElement('div'); menu.id = 'gutachten-menu';
             menu.className = 'fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-1 text-xs no-print';
             menu.style.cssText = `top:${r.bottom + 4}px;left:${Math.max(8, Math.min(r.left, window.innerWidth - 268))}px;width:260px`;
-            menu.innerHTML = list.map(e => `<button class="block w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-bold text-slate-700 truncate" onclick="document.getElementById('gutachten-menu').remove();openProjectGutachten('${e.id}')">📄 ${esc(e.name)}</button>`).join('');
+            menu.innerHTML = list.map(e => `<button class="block w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-bold text-slate-700 truncate" onclick="document.getElementById('gutachten-menu').remove();openProjectGutachten('${e.id}')">📄 ${esc(e.name)}${!e.local && e.driveId ? ' <span class="text-[9px] text-emerald-700">(Drive)</span>' : ''}</button>`).join('');
             document.body.appendChild(menu);
             setTimeout(() => document.addEventListener('click', function off(ev) {
                 if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener('click', off); }
@@ -1872,6 +1905,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
                 plans.push({ id: ref.id, docId: ref.docId, name: ref.name, dataUrl: doc ? asDataUrl(doc.data || doc.datenBase64, 'image/jpeg') : null, missing: !doc, inDrive, driveError, driveGone });
             }
             currentPlan = { projectId, plans, firstId, hasGutachten: projectDocList(project, 'bodengutachten').length > 0, otherMarkers };
+            await refreshGutachtenCache(project);
             return currentPlan;
         }
         // Plan shown in a module (m) or on the project page ('pp')
@@ -2148,6 +2182,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         function renderProjectGutachten(project) {
             const list = projectDocList(project, 'bodengutachten');
+            refreshGutachtenCache(project);
             document.getElementById('pp-bg-empty').classList.toggle('hidden', list.length > 0);
             document.getElementById('pp-bg-upload-btn').textContent = list.length ? '+ Weiteres' : 'Hochladen';
             document.getElementById('pp-bg-list').innerHTML = list.map(e => `
@@ -3392,14 +3427,21 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (currentUser?.email) p.setCustomParameters({ login_hint: currentUser.email });
             return p;
         }
-        async function connectDrive() {
-            const res = currentUser ? await currentUser.reauthenticateWithPopup(googleProvider()) : await fbAuth.signInWithPopup(googleProvider());
-            storeDriveToken(res.credential);
-            if (!driveReady()) throw new Error('Kein Drive-Zugriff erteilt.');
+        let driveConnecting = null;
+        function connectDrive() {
+            // one Google sign-in window at a time: a second tap waits for the first instead of failing
+            if (!driveConnecting) driveConnecting = (async () => {
+                const res = currentUser ? await currentUser.reauthenticateWithPopup(googleProvider()) : await fbAuth.signInWithPopup(googleProvider());
+                storeDriveToken(res.credential);
+                if (!driveReady()) throw new Error('Kein Drive-Zugriff erteilt.');
+            })().finally(() => { driveConnecting = null; });
+            return driveConnecting;
         }
         function driveErrorText(e) {
             const m = String(e?.message || e);
             if (m === 'DRIVE_AUTH') return 'Drive-Verbindung abgelaufen, bitte neu verbinden.';
+            if (/cancelled-popup-request|popup-closed-by-user/.test(e?.code || m)) return 'Drive-Verbindung abgebrochen. Bitte noch einmal tippen und das Google-Fenster abwarten.';
+            if (/popup-blocked/.test(e?.code || m)) return 'Das Google-Fenster wurde blockiert. Bitte Popups für diese Seite erlauben.';
             if (/accessNotConfigured|has not been used|SERVICE_DISABLED/i.test(m)) return 'Google Drive API ist im Firebase-/Google-Cloud-Projekt noch nicht aktiviert.';
             if (/insufficient|scope/i.test(m)) return 'Drive-Zugriff wurde nicht erlaubt.';
             return m.slice(0, 160);
