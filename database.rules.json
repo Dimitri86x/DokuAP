@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "v2": {
+          "projects": {
+            "$pid": {
+              ".write": "auth != null && auth.uid === $uid && ((!newData.exists() && newData.parent().parent().child('deleted').child($pid).child('project').exists()) || (newData.exists() && (!data.exists() || !data.child('savedAt').exists() || (newData.child('savedAt').isString() && newData.child('savedAt').val() >= data.child('savedAt').val()))))"
+            }
+          },
+          "customers": {
+            "$cid": {
+              ".write": "auth != null && auth.uid === $uid && newData.exists()"
+            }
+          },
+          "deleted": {
+            "$pid": {
+              ".write": "auth != null && auth.uid === $uid && ((newData.exists() && newData.child('project').exists()) || (!newData.exists() && newData.parent().parent().child('projects').child($pid).exists()))"
+            }
+          },
+          "lastSync": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    }
+  }
+}
