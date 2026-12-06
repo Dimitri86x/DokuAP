@@ -679,6 +679,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
     </style>
+    <style>
+        /* Home-screen app on the iPhone: the page runs under the status bar (clock, notch), where taps do
+           not reach it – in portrait the top buttons were unusable. Keep the content inside the safe area. */
+        body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+               padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+        @media print { body { padding: 0 !important; } }
+        /* Phone in portrait: the buttons at the top of a test (Speichern, PDF erstellen, …) wrap into
+           their own full-width row instead of being cut off at the right edge */
+        @media (max-width: 640px) {
+            .module-head { flex-wrap: wrap; gap: .5rem; }
+            .module-head > .no-print.flex { width: 100%; flex-wrap: wrap; }
+            .module-head > .no-print.flex > button { padding-left: .75rem; padding-right: .75rem; }
+            .module-head > .no-print.flex > button[onclick^="saveModuleData"],
+            .module-head > .no-print.flex > button[onclick^="exportModulePdf"] { flex: 1 1 calc(50% - .25rem); white-space: nowrap; }
+        }
+        /* Lageplan zoom: the plan sits in a scrollable frame, the inner box is widened by the zoom factor */
+        .plan-view { overflow: auto; max-height: 75vh; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+        .plan-zoom { position: relative; width: 100%; }
+        @media print { .plan-view { overflow: visible !important; max-height: none !important; } .plan-zoom { width: 100% !important; } .plan-zoom-bar { display: none !important; } }
+    </style>
 
     <!-- Firebase CDN -->
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -840,14 +860,14 @@ Check your Browserslist config to be sure that your targets are set up correctly
                 <!-- Unterlagen, die schon beim Anlegen mitgegeben werden können -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 text-slate-800">
                     <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4">
-                        <label class="block text-[10px] font-black text-slate-400 uppercase mb-2">Lageplan (Bild oder PDF, optional)</label>
-                        <input type="file" id="input-lageplan" accept="image/*,application/pdf" class="hidden" onchange="updateStartFileLabel(this, 'input-lageplan-name')">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase mb-2">Lagepläne (Bild oder PDF, optional, auch mehrere)</label>
+                        <input type="file" id="input-lageplan" accept="image/*,application/pdf" multiple class="hidden" onchange="updateStartFileLabel(this, 'input-lageplan-name')">
                         <button type="button" onclick="document.getElementById('input-lageplan').click()" class="bg-white border border-slate-300 text-slate-700 px-3 py-2 rounded-lg text-[10px] font-black uppercase">🗺️ Datei wählen</button>
                         <span id="input-lageplan-name" class="ml-2 text-xs text-slate-500">Keine Datei</span>
                     </div>
                     <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4">
-                        <label class="block text-[10px] font-black text-slate-400 uppercase mb-2">Bodengutachten (PDF, optional)</label>
-                        <input type="file" id="input-bodengutachten" accept="application/pdf,image/*" class="hidden" onchange="updateStartFileLabel(this, 'input-bodengutachten-name')">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase mb-2">Bodengutachten (PDF, optional, auch mehrere)</label>
+                        <input type="file" id="input-bodengutachten" accept="application/pdf,image/*" multiple class="hidden" onchange="updateStartFileLabel(this, 'input-bodengutachten-name')">
                         <button type="button" onclick="document.getElementById('input-bodengutachten').click()" class="bg-white border border-slate-300 text-slate-700 px-3 py-2 rounded-lg text-[10px] font-black uppercase">📄 Datei wählen</button>
                         <span id="input-bodengutachten-name" class="ml-2 text-xs text-slate-500">Keine Datei</span>
                     </div>
@@ -890,7 +910,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     <div id="view-belastungsversuch" class="hidden p-4 md:p-8 bg-gray-100 min-h-screen text-slate-900">
         <div class="max-w-5xl mx-auto bg-white shadow-2xl rounded-3xl overflow-hidden card">
             <div class="p-6">
-                <div class="flex justify-between items-start mb-6">
+                <div class="module-head flex justify-between items-start mb-6">
                     <button onclick="goBackFromTest()"
                         class="no-print text-blue-700 text-[10px] font-black uppercase flex items-center gap-1">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24"
@@ -963,7 +983,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     <div id="view-drehmoment" class="hidden p-4 md:p-8 bg-gray-100 min-h-screen text-slate-900">
         <div class="max-w-5xl mx-auto bg-white shadow-2xl rounded-3xl overflow-hidden card">
             <div class="p-6">
-                <div class="flex justify-between items-start mb-6">
+                <div class="module-head flex justify-between items-start mb-6">
                     <button onclick="goBackFromTest()"
                         class="no-print text-blue-700 text-[10px] font-black uppercase flex items-center gap-1">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24"
@@ -1098,7 +1118,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     <div id="view-bruchgrenze" class="hidden p-4 md:p-8 bg-gray-100 min-h-screen text-slate-900">
         <div class="max-w-5xl mx-auto bg-white shadow-2xl rounded-3xl overflow-hidden card text-slate-900">
             <div class="p-6">
-                <div class="flex justify-between items-start mb-6">
+                <div class="module-head flex justify-between items-start mb-6">
                     <button onclick="goBackFromTest()"
                         class="no-print text-blue-700 text-[10px] font-black uppercase flex items-center gap-1">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24"
@@ -1226,19 +1246,28 @@ Check your Browserslist config to be sure that your targets are set up correctly
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-sm font-black uppercase text-blue-900">🗺️ Lageplan</h3>
                         <div class="flex gap-2">
-                            <input type="file" id="pp-plan-input" accept="image/*,application/pdf" class="hidden" onchange="uploadProjectPlan(this)">
+                            <input type="file" id="pp-plan-input" accept="image/*,application/pdf" multiple class="hidden" onchange="uploadProjectPlan(this)">
+                            <input type="file" id="pp-plan-replace-input" accept="image/*,application/pdf" class="hidden" onchange="uploadProjectPlan(this, null, selectedPlan('pp')?.id)">
                             <button onclick="document.getElementById('pp-plan-input').click()" id="pp-plan-upload-btn" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase">Hochladen</button>
                         </div>
                     </div>
+                    <div id="pp-plan-tabs" class="hidden flex flex-wrap gap-2 mb-3"></div>
                     <div id="pp-plan-empty" class="text-xs text-slate-400 bg-slate-50 rounded-xl p-6 text-center">Noch kein Lageplan hinterlegt.</div>
-                    <div id="pp-plan-wrap" class="relative hidden border border-slate-200 rounded-xl overflow-hidden select-none">
-                        <img id="pp-plan-img" class="w-full block" draggable="false" alt="Lageplan">
-                        <div id="pp-plan-markers" class="absolute inset-0 pointer-events-none"></div>
+                    <div id="pp-plan-zoombar" class="plan-zoom-bar hidden"></div>
+                    <div id="pp-plan-wrap" class="plan-view relative hidden border border-slate-200 rounded-xl select-none">
+                        <div id="pp-plan-zoom" class="plan-zoom">
+                            <img id="pp-plan-img" class="w-full block" draggable="false" alt="Lageplan">
+                            <div id="pp-plan-markers" class="absolute inset-0 pointer-events-none"></div>
+                        </div>
                     </div>
                     <div id="pp-plan-legend" class="hidden flex flex-wrap gap-3 mt-3 text-[10px] font-bold uppercase text-slate-500">
                         <span><span class="inline-block w-3 h-3 rounded-full align-middle mr-1" style="background:#2563eb"></span>B = Belastungsprüfung</span>
                         <span><span class="inline-block w-3 h-3 rounded-full align-middle mr-1" style="background:#ea580c"></span>D = Drehmoment</span>
                         <span><span class="inline-block w-3 h-3 rounded-full align-middle mr-1" style="background:#dc2626"></span>A = Auszugsversuch</span>
+                    </div>
+                    <div id="pp-plan-actions" class="hidden flex flex-wrap gap-4 mt-3">
+                        <button onclick="document.getElementById('pp-plan-replace-input').click()" class="text-blue-700 text-[10px] font-black uppercase">Diesen Plan ersetzen</button>
+                        <button onclick="removeCurrentPlan()" class="text-red-500 text-[10px] font-black uppercase">Diesen Plan entfernen</button>
                     </div>
                     <div id="pp-plan-hint" class="text-[10px] text-slate-400 mt-2"></div>
                 </div>
@@ -1247,15 +1276,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-sm font-black uppercase text-blue-900">📄 Bodengutachten</h3>
                         <div class="flex gap-2">
-                            <input type="file" id="pp-bg-input" accept="application/pdf,image/*" class="hidden" onchange="uploadProjectBodengutachten(this)">
+                            <input type="file" id="pp-bg-input" accept="application/pdf,image/*" multiple class="hidden" onchange="uploadProjectBodengutachten(this)">
                             <button onclick="document.getElementById('pp-bg-input').click()" id="pp-bg-upload-btn" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase">Hochladen</button>
                         </div>
                     </div>
                     <div id="pp-bg-empty" class="text-xs text-slate-400 bg-slate-50 rounded-xl p-6 text-center">Noch kein Bodengutachten hinterlegt.</div>
-                    <div id="pp-bg-file" class="hidden bg-slate-50 rounded-xl p-4 flex items-center justify-between gap-3">
-                        <span id="pp-bg-name" class="text-xs font-bold text-slate-700 truncate"></span>
-                        <button onclick="openProjectBodengutachten()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase shrink-0">Öffnen</button>
-                    </div>
+                    <div id="pp-bg-list" class="space-y-2"></div>
                 </div>
             </div>
 
@@ -1660,27 +1686,89 @@ Check your Browserslist config to be sure that your targets are set up correctly
             } finally { URL.revokeObjectURL(url); }
         }
 
-        // ---------- project documents (plan, soil report) ----------
-        // kind: 'lageplan' | 'bodengutachten'. Replaces an existing one and updates the project record.
-        async function setProjectDocument(projectId, kind, file) {
+        // ---------- project documents (plans, soil reports) ----------
+        // A project can hold several Lagepläne and Bodengutachten:
+        //   project.lageplaene / project.gutachten = [{ id, docId, name, type, driveId }]
+        // Older records have one project.lageplan / project.bodengutachten; they are read as a list of one.
+        // The first entry is also written to the old field, so an older app version still finds it.
+        // Markers keep the id of their plan (mk.plan); markers without one belong to the first plan.
+        const DOC_LISTS = {
+            lageplan: { list: 'lageplaene', legacy: 'lageplan', label: 'Lageplan' },
+            bodengutachten: { list: 'gutachten', legacy: 'bodengutachten', label: 'Bodengutachten' }
+        };
+        function projectDocList(project, kind) {
+            const c = DOC_LISTS[kind];
+            const raw = project?.[c.list];
+            const old = project?.[c.legacy];
+            if (!raw) return old?.docId ? [{ ...old, id: old.id || 'doc-' + old.docId }] : [];
+            const list = (Array.isArray(raw) ? raw : Object.values(raw)).filter(e => e && e.docId).map(e => ({ ...e }));
+            // an older app version replaced the single file: it takes the place of the first entry
+            if (old?.docId && !list.some(e => e.docId === old.docId)) {
+                if (list.length) list[0] = { ...list[0], ...old, id: list[0].id }; else list.push({ ...old, id: 'doc-' + old.docId });
+            }
+            return list;
+        }
+        function setProjectDocList(project, kind, list) {
+            const c = DOC_LISTS[kind];
+            project[c.list] = list;
+            if (list.length) project[c.legacy] = { ...list[0] }; else delete project[c.legacy];
+        }
+        function newListId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+        function uniqueName(used, name) {
+            if (!used.has(name)) return name;
+            const m = name.match(/^(.*?)(\.[^.]*)?$/); let i = 2;
+            while (used.has(`${m[1]} (${i})${m[2] || ''}`)) i++;
+            return `${m[1]} (${i})${m[2] || ''}`;
+        }
+        function planTitle(p) { return String(p?.name || '').replace(/^Lageplan_/, '').replace(/\.jpe?g$/i, ''); }
+
+        // Adds a plan / soil report. With replaceId that entry gets the new file and keeps its id (and markers)
+        async function addProjectDocument(projectId, kind, file, replaceId) {
             if (!db) await initDB();
             const project = await idbGet('projects', projectId);
             if (!project) throw new Error('Projekt nicht gefunden');
             let data, type, name;
             if (kind === 'lageplan') { data = await fileToPlanDataUrl(file); type = 'image/jpeg'; name = `Lageplan_${file.name.replace(/\.[^.]+$/, '')}.jpg`; }
             else { data = await readFileAsDataUrl(file); type = file.type || 'application/pdf'; name = file.name; }
+            const list = projectDocList(project, kind);
+            const old = replaceId ? list.find(e => e.id === replaceId) : null;
+            // unique names: Drive stores the files side by side in one folder
+            const used = new Set([...projectDocList(project, 'lageplan'), ...projectDocList(project, 'bodengutachten')].filter(e => !old || e.docId !== old.docId).map(e => e.name));
+            name = uniqueName(used, name);
             const docId = newDocId();
             await idbPut('documents', { id: docId, projectId, kind, name, type, size: Math.round(data.length * 3 / 4), data, uploadedAt: new Date().toISOString() });
-            const field = kind === 'lageplan' ? 'lageplan' : 'bodengutachten';
-            if (project[field]?.docId) await idbDelete('documents', project[field].docId);
-            project[field] = { docId, name, type };
+            const entry = { id: old?.id || newListId(), docId, name, type };
+            if (old) { list[list.indexOf(old)] = entry; await idbDelete('documents', old.docId); } else list.push(entry);
+            setProjectDocList(project, kind, list);
             project.savedAt = nowIso();
             await idbPut('projects', project);
             if (kind === 'lageplan' && currentPlan && currentPlan.projectId === projectId) currentPlan = null;
             if (currentUser) syncToFirebase();
             // With Drive connected the file goes up at once, so other devices can fetch it from there
             if (driveReady()) syncProjectToDrive(projectId).catch(e => console.warn('Drive-Upload:', e));
-            return project;
+            return entry;
+        }
+        // Removes a plan / soil report from the project (the copy in Google Drive stays).
+        // Markers on a removed plan are removed too.
+        async function removeProjectDocument(projectId, kind, entryId) {
+            const project = await idbGet('projects', projectId); if (!project) return;
+            const list = projectDocList(project, kind);
+            const e = list.find(x => x.id === entryId); if (!e) return;
+            if (kind === 'lageplan') {
+                const firstId = list[0].id;
+                Object.values(PLAN_MODULES).forEach(cfg => {
+                    const d = project.data?.moduleData?.[cfg.key];
+                    if (!d?.lageplan?.markers) return;
+                    const markers = d.lageplan.markers.map(mk => ({ ...mk, plan: mk.plan || firstId })).filter(mk => mk.plan !== e.id);
+                    d.lageplan = markers.length ? { ...d.lageplan, markers } : null;
+                });
+            }
+            setProjectDocList(project, kind, list.filter(x => x !== e));
+            project.savedAt = nowIso();
+            await idbPut('projects', project);
+            await idbDelete('documents', e.docId);
+            if (kind === 'lageplan' && currentPlan && currentPlan.projectId === projectId) currentPlan = null;
+            if (currentUser) syncToFirebase();
         }
 
         async function openDocumentById(docId) {
@@ -1694,73 +1782,121 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (!w) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.download = doc.name; document.body.appendChild(a); a.click(); a.remove(); }
             setTimeout(() => URL.revokeObjectURL(url), 60000);
         }
-        async function openProjectBodengutachten() {
+        async function openProjectGutachten(entryId) {
             const id = window.currentOpenProjectId; if (!id) return;
             const project = await idbGet('projects', id);
-            if (!project?.bodengutachten?.docId) { showSaveToast('Kein Bodengutachten im Projekt hinterlegt.', true); return; }
-            if (!(await idbGet('documents', project.bodengutachten.docId)) && project.bodengutachten.driveId) {
+            const list = projectDocList(project, 'bodengutachten');
+            const ref = list.find(e => e.id === entryId) || list[0];
+            if (!ref) { showSaveToast('Kein Bodengutachten im Projekt hinterlegt.', true); return; }
+            if (!(await idbGet('documents', ref.docId)) && ref.driveId) {
                 try {
                     if (!driveReady()) await connectDrive();
                     showSaveToast('Bodengutachten wird aus Google Drive geladen …');
-                    await fetchProjectDocFromDrive(project, 'bodengutachten');
+                    await fetchDocFromDrive(project, 'bodengutachten', ref);
                 } catch (e) { console.error(e); showSaveToast((e.notFound ? '' : 'Google Drive: ') + driveErrorText(e), true); return; }
             }
-            openDocumentById(project.bodengutachten.docId);
+            openDocumentById(ref.docId);
         }
-        async function uploadProjectPlan(input, fromModule) {
-            const file = input.files && input.files[0]; input.value = '';
-            const id = window.currentOpenProjectId; if (!file || !id) return;
-            showSaveToast('Lageplan wird verarbeitet…');
+        // "📄 Gutachten" in the modules: one report opens directly, several show a short list
+        async function openProjectBodengutachten(btn) {
+            const project = await idbGet('projects', window.currentOpenProjectId);
+            const list = projectDocList(project, 'bodengutachten');
+            document.getElementById('gutachten-menu')?.remove();
+            if (list.length <= 1 || !btn) return openProjectGutachten(list[0]?.id);
+            const r = btn.getBoundingClientRect();
+            const menu = document.createElement('div'); menu.id = 'gutachten-menu';
+            menu.className = 'fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-1 text-xs no-print';
+            menu.style.cssText = `top:${r.bottom + 4}px;left:${Math.max(8, Math.min(r.left, window.innerWidth - 268))}px;width:260px`;
+            menu.innerHTML = list.map(e => `<button class="block w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-bold text-slate-700 truncate" onclick="document.getElementById('gutachten-menu').remove();openProjectGutachten('${e.id}')">📄 ${esc(e.name)}</button>`).join('');
+            document.body.appendChild(menu);
+            setTimeout(() => document.addEventListener('click', function off(ev) {
+                if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener('click', off); }
+            }), 0);
+        }
+        // Upload one or several plans; replaceId (single file) replaces that plan
+        async function uploadProjectPlan(input, fromModule, replaceId) {
+            const files = Array.from(input.files || []); input.value = '';
+            const id = window.currentOpenProjectId; if (!files.length || !id) return;
+            const many = files.length > 1;
+            showSaveToast(many ? `${files.length} Lagepläne werden verarbeitet…` : 'Lageplan wird verarbeitet…');
             try {
-                await setProjectDocument(id, 'lageplan', file);
-                showSaveToast('Lageplan gespeichert.');
-                if (fromModule) { await ensureProjectPlan(id, true); renderPlan(fromModule); }
-                else showProjectDetails(id);
+                let last = null;
+                for (const f of files) last = await addProjectDocument(id, 'lageplan', f, many ? null : replaceId);
+                showSaveToast(many ? `${files.length} Lagepläne gespeichert.` : (replaceId ? 'Lageplan ersetzt.' : 'Lageplan gespeichert.'));
+                if (fromModule) { planSel[fromModule] = last.id; await ensureProjectPlan(id, true); renderPlan(fromModule); }
+                else { ppPlanSel = last.id; showProjectDetails(id); }
             } catch (e) { console.error(e); showSaveToast('Lageplan konnte nicht geladen werden: ' + (e.message || e), true); }
         }
         async function uploadProjectBodengutachten(input) {
-            const file = input.files && input.files[0]; input.value = '';
-            const id = window.currentOpenProjectId; if (!file || !id) return;
-            try { await setProjectDocument(id, 'bodengutachten', file); showSaveToast('Bodengutachten gespeichert.'); showProjectDetails(id); }
-            catch (e) { console.error(e); showSaveToast('Bodengutachten konnte nicht gespeichert werden.', true); }
+            const files = Array.from(input.files || []); input.value = '';
+            const id = window.currentOpenProjectId; if (!files.length || !id) return;
+            try {
+                for (const f of files) await addProjectDocument(id, 'bodengutachten', f);
+                showSaveToast(files.length > 1 ? `${files.length} Bodengutachten gespeichert.` : 'Bodengutachten gespeichert.');
+                showProjectDetails(id);
+            } catch (e) { console.error(e); showSaveToast('Bodengutachten konnte nicht gespeichert werden.', true); }
+        }
+        async function removeCurrentPlan() {
+            const id = window.currentOpenProjectId; const p = selectedPlan('pp'); if (!id || !p) return;
+            const n = Object.values(currentPlan?.otherMarkers || {}).flat().filter(mk => mk.plan === p.id).length;
+            if (!confirm(`Lageplan „${planTitle(p)}“ aus dem Projekt entfernen?${n ? `\n\n${n} Markierung(en) auf diesem Plan werden ebenfalls entfernt.` : ''}\n\nEine Kopie in Google Drive bleibt erhalten.`)) return;
+            await removeProjectDocument(id, 'lageplan', p.id);
+            ppPlanSel = null; showSaveToast('Lageplan entfernt.'); showProjectDetails(id);
+        }
+        async function removeGutachten(entryId) {
+            const id = window.currentOpenProjectId; if (!id) return;
+            const e = projectDocList(await idbGet('projects', id), 'bodengutachten').find(x => x.id === entryId); if (!e) return;
+            if (!confirm(`Bodengutachten „${e.name}“ aus dem Projekt entfernen?\n\nEine Kopie in Google Drive bleibt erhalten.`)) return;
+            await removeProjectDocument(id, 'bodengutachten', entryId);
+            showSaveToast('Bodengutachten entfernt.'); showProjectDetails(id);
         }
 
-        // Loads the project's plan image and the markers of all modules (for the faded "other" markers)
+        // Loads the project's plan images and the markers of all modules (each marker with its plan id)
         async function ensureProjectPlan(projectId, force) {
             if (!force && currentPlan && currentPlan.projectId === projectId) return currentPlan;
             if (!db) await initDB();
             const project = projectId ? await idbGet('projects', projectId) : null;
             const md = project?.data?.moduleData || {};
+            const refs = projectDocList(project, 'lageplan');
+            const firstId = refs[0]?.id || null;
             const otherMarkers = {};
-            Object.entries(PLAN_MODULES).forEach(([m, cfg]) => { otherMarkers[m] = md[cfg.key]?.lageplan?.markers || []; });
-            let dataUrl = null, missing = false, driveError = '', driveGone = false;
-            const inDrive = !!project?.lageplan?.driveId;
-            if (project?.lageplan?.docId) {
-                let doc = await idbGet('documents', project.lageplan.docId);
+            Object.entries(PLAN_MODULES).forEach(([m, cfg]) => { otherMarkers[m] = (md[cfg.key]?.lageplan?.markers || []).map(mk => ({ ...mk, plan: mk.plan || firstId })); });
+            const plans = [];
+            for (const ref of refs) {
+                let doc = await idbGet('documents', ref.docId), driveError = '', driveGone = false;
+                const inDrive = !!ref.driveId;
                 if (!doc && inDrive && driveReady()) {
-                    try { doc = await fetchProjectDocFromDrive(project, 'lageplan'); }
+                    try { doc = await fetchDocFromDrive(project, 'lageplan', ref); }
                     catch (e) { console.warn('Lageplan aus Drive:', e); driveError = driveErrorText(e); driveGone = !!e.notFound; }
                 }
-                if (doc) dataUrl = asDataUrl(doc.data || doc.datenBase64, 'image/jpeg'); else missing = true;
+                plans.push({ id: ref.id, docId: ref.docId, name: ref.name, dataUrl: doc ? asDataUrl(doc.data || doc.datenBase64, 'image/jpeg') : null, missing: !doc, inDrive, driveError, driveGone });
             }
-            currentPlan = { projectId, docId: project?.lageplan?.docId || null, name: project?.lageplan?.name || '', dataUrl, missing, inDrive, driveError, driveGone, hasGutachten: !!project?.bodengutachten?.docId, otherMarkers };
+            currentPlan = { projectId, plans, firstId, hasGutachten: projectDocList(project, 'bodengutachten').length > 0, otherMarkers };
             return currentPlan;
+        }
+        // Plan shown in a module (m) or on the project page ('pp')
+        const planSel = { lb: null, dt: null, bg: null };
+        let ppPlanSel = null;
+        function selectedPlan(m) {
+            const ps = currentPlan?.plans || [];
+            return ps.find(p => p.id === (m === 'pp' ? ppPlanSel : planSel[m])) || ps[0] || null;
         }
 
         // Text (and button) for a plan that exists in the project but not on this device
         function planMissingHtml(plan, where) {
             if (!plan?.missing) return '';
-            if (plan.driveGone) return '<span class="text-red-600 font-bold">Lageplan in Google Drive nicht mehr gefunden (gelöscht?) – bitte neu hochladen.</span> Die Markierungen bleiben erhalten.';
-            if (!plan.inDrive) return 'Der Lageplan liegt nur auf dem Gerät, auf dem er hochgeladen wurde (dort „In Google Drive sichern“ tippen, dann ist er auch hier verfügbar). Markierungen bleiben erhalten.';
-            return `Der Lageplan liegt in Google Drive.${plan.driveError ? ' <span class="text-red-500">(' + esc(plan.driveError) + ')</span>' : ''} <button onclick="loadPlanFromDrive(this,'${where}')" class="ml-1 bg-emerald-600 text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase">☁️ Aus Drive laden</button>`;
+            if (plan.driveGone) return '<span class="text-red-600 font-bold">Lageplan in Google Drive nicht mehr gefunden (gelöscht?) – bitte neu hochladen („Diesen Plan ersetzen“).</span> Die Markierungen bleiben erhalten.';
+            if (!plan.inDrive) return 'Dieser Lageplan liegt nur auf dem Gerät, auf dem er hochgeladen wurde (dort „In Google Drive sichern“ tippen, dann ist er auch hier verfügbar). Markierungen bleiben erhalten.';
+            return `Der Lageplan liegt in Google Drive.${plan.driveError ? ' <span class="text-red-500">(' + esc(plan.driveError) + ')</span>' : ''} <button onclick="loadPlanFromDrive(this,'${where}','${plan.id}')" class="ml-1 bg-emerald-600 text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase">☁️ Aus Drive laden</button>`;
         }
-        async function loadPlanFromDrive(btn, where) {
+        async function loadPlanFromDrive(btn, where, planId) {
             const id = window.currentOpenProjectId; if (!id) return;
             btn.disabled = true; btn.textContent = 'Lade …';
             try {
                 if (!driveReady()) await connectDrive();
                 const project = await idbGet('projects', id);
-                await fetchProjectDocFromDrive(project, 'lageplan');
+                const refs = projectDocList(project, 'lageplan');
+                await fetchDocFromDrive(project, 'lageplan', refs.find(r => r.id === planId) || refs[0]);
                 showSaveToast('Lageplan aus Google Drive geladen.');
             } catch (e) {
                 console.error(e);
@@ -1780,12 +1916,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
             Object.entries(PLAN_MODULES).forEach(([m, cfg]) => {
                 const body = document.querySelector(`#view-${cfg.view} .card > .p-6`);
                 if (!body || document.getElementById(`plan-section-${m}`)) return;
-                // Header shortcuts: jump to the plan, open the soil report
-                const headerBtns = body.querySelector(':scope > div:first-child .no-print.flex');
+                // Header shortcuts: jump to the plan, open the soil report(s)
+                const headerBtns = body.querySelector(':scope > div:first-child > div.no-print.flex');
                 if (headerBtns) {
                     headerBtns.insertAdjacentHTML('afterbegin',
                         `<button onclick="document.getElementById('plan-section-${m}').scrollIntoView({behavior:'smooth'})" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold" title="Zum Lageplan">🗺️</button>`
-                        + `<button id="gutachten-btn-${m}" onclick="openProjectBodengutachten()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold" title="Bodengutachten öffnen">📄 Gutachten</button>`);
+                        + `<button id="gutachten-btn-${m}" onclick="openProjectBodengutachten(this)" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold" title="Bodengutachten öffnen">📄 Gutachten</button>`);
                 }
                 const sec = document.createElement('div');
                 sec.id = `plan-section-${m}`;
@@ -1794,76 +1930,160 @@ Check your Browserslist config to be sure that your targets are set up correctly
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <h3 class="text-sm print:text-xs font-black uppercase text-blue-900">Lageplan</h3>
                         <div class="no-print flex flex-wrap items-center gap-2">
+                            <select id="plan-sel-${m}" class="text-xs font-bold text-slate-700 border border-slate-300 rounded px-1 py-1 bg-white max-w-[220px]" style="display:none" onchange="planSel['${m}']=this.value;renderPlan('${m}')"></select>
                             <span id="plan-tools-${m}" class="items-center gap-2" style="display:none">
                                 <span class="text-[10px] font-black uppercase text-slate-400">Markieren:</span>
                                 <select id="plan-nr-${m}" class="text-xs font-bold text-blue-900 border border-slate-300 rounded px-1 py-1 bg-white" onfocus="refreshPlanNumbers('${m}')"></select>
                                 <button onclick="removePlanMarker('${m}')" class="text-red-500 text-[10px] font-black uppercase">Marker löschen</button>
                             </span>
-                            <input type="file" id="plan-input-${m}" accept="image/*,application/pdf" class="hidden" onchange="uploadProjectPlan(this,'${m}')">
+                            <input type="file" id="plan-input-${m}" accept="image/*,application/pdf" multiple class="hidden" onchange="uploadProjectPlan(this,'${m}')">
                             <button id="plan-upload-${m}" onclick="document.getElementById('plan-input-${m}').click()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase shadow-sm" style="display:none">🗺️ Lageplan hochladen</button>
                         </div>
                     </div>
                     <div id="plan-hint-${m}" class="no-print text-[10px] text-slate-400 mb-2"></div>
-                    <div id="plan-wrap-${m}" class="relative hidden border border-slate-200 rounded-xl overflow-hidden select-none cursor-crosshair" onclick="placePlanMarker(event,'${m}')">
-                        <img id="plan-img-${m}" class="w-full block" draggable="false" alt="Lageplan">
-                        <div id="plan-markers-${m}" class="absolute inset-0 pointer-events-none"></div>
+                    <div id="plan-zoombar-${m}" class="plan-zoom-bar no-print hidden"></div>
+                    <div id="plan-wrap-${m}" class="plan-view relative hidden border border-slate-200 rounded-xl select-none cursor-crosshair" onclick="placePlanMarker(event,'${m}')">
+                        <div id="plan-zoom-${m}" class="plan-zoom">
+                            <img id="plan-img-${m}" class="w-full block" draggable="false" alt="Lageplan">
+                            <div id="plan-markers-${m}" class="absolute inset-0 pointer-events-none"></div>
+                        </div>
                     </div>`;
                 body.appendChild(sec);
+                initPlanZoom(m);
             });
+        }
+
+        // ---------- Lageplan zoom (buttons, two-finger pinch, Ctrl + mouse wheel) ----------
+        // key: a module ('lb', 'dt', 'bg') or 'pp' (project page). Markers are placed in % of the
+        // plan, so they stay on their spot at every zoom level.
+        const planZoom = {}, planZoomPlan = {};
+        let planPinchEnd = 0;
+        const zoomIds = key => key === 'pp' ? ['pp-plan-wrap', 'pp-plan-zoom', 'pp-plan-zoombar'] : [`plan-wrap-${key}`, `plan-zoom-${key}`, `plan-zoombar-${key}`];
+        function setPlanZoom(key, z, cx, cy) {
+            const [vId, iId] = zoomIds(key);
+            const view = document.getElementById(vId), inner = document.getElementById(iId);
+            if (!view || !inner) return;
+            z = Math.min(6, Math.max(1, Math.round(z * 100) / 100));
+            const old = planZoom[key] || 1;
+            if (cx == null) { cx = view.clientWidth / 2; cy = view.clientHeight / 2; }
+            const px = (view.scrollLeft + cx) / old, py = (view.scrollTop + cy) / old;
+            planZoom[key] = z;
+            inner.style.width = (z * 100) + '%';
+            view.scrollLeft = px * z - cx; view.scrollTop = py * z - cy;
+            const lbl = document.getElementById(`${zoomIds(key)[2]}-pct`); if (lbl) lbl.textContent = Math.round(z * 100) + ' %';
+        }
+        // new plan shown -> back to 100 %; zoom bar visible together with the plan
+        function syncPlanZoom(key, planId, shown) {
+            const bar = document.getElementById(zoomIds(key)[2]); if (!bar) return;
+            bar.classList.toggle('hidden', !shown);
+            if (planZoomPlan[key] !== planId) { planZoomPlan[key] = planId; planZoom[key] = 1; const inner = document.getElementById(zoomIds(key)[1]); if (inner) inner.style.width = '100%'; }
+            const lbl = document.getElementById(`${zoomIds(key)[2]}-pct`); if (lbl) lbl.textContent = Math.round((planZoom[key] || 1) * 100) + ' %';
+        }
+        function initPlanZoom(key) {
+            const [vId, , bId] = zoomIds(key);
+            const view = document.getElementById(vId), bar = document.getElementById(bId);
+            if (!view || view.dataset.zoomInit) return;
+            view.dataset.zoomInit = '1';
+            const btn = 'bg-slate-100 hover:bg-slate-200 text-slate-700 w-9 h-9 rounded-lg text-base font-black';
+            bar.className += ' flex items-center justify-end gap-1 mb-2';
+            bar.innerHTML = `<span class="text-[10px] text-slate-400 mr-auto">🔍 Zoom: zwei Finger oder + / −</span>
+                <button type="button" class="${btn}" title="Verkleinern" onclick="setPlanZoom('${key}', (planZoom['${key}'] || 1) / 1.5)">−</button>
+                <button type="button" id="${bId}-pct" class="bg-slate-100 hover:bg-slate-200 text-slate-700 h-9 px-2 rounded-lg text-[11px] font-black tabular-nums min-w-[56px]" title="Ganzer Plan" onclick="setPlanZoom('${key}', 1)">100 %</button>
+                <button type="button" class="${btn}" title="Vergrößern" onclick="setPlanZoom('${key}', (planZoom['${key}'] || 1) * 1.5)">+</button>`;
+            let pinch = null;
+            const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+            view.addEventListener('touchstart', e => {
+                if (e.touches.length === 2) {
+                    const r = view.getBoundingClientRect();
+                    pinch = { d: dist(e.touches), z: planZoom[key] || 1, cx: (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, cy: (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top };
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            view.addEventListener('touchmove', e => {
+                if (!pinch || e.touches.length !== 2) return;
+                e.preventDefault();
+                setPlanZoom(key, pinch.z * dist(e.touches) / pinch.d, pinch.cx, pinch.cy);
+            }, { passive: false });
+            view.addEventListener('touchend', e => { if (pinch && e.touches.length < 2) { pinch = null; planPinchEnd = Date.now(); } });
+            view.addEventListener('wheel', e => {
+                if (!e.ctrlKey) return;   // trackpad pinch / Ctrl + wheel
+                e.preventDefault();
+                const r = view.getBoundingClientRect();
+                setPlanZoom(key, (planZoom[key] || 1) * Math.exp(-e.deltaY / 200), e.clientX - r.left, e.clientY - r.top);
+            }, { passive: false });
         }
 
         function renderPlan(m) {
             const sec = document.getElementById(`plan-section-${m}`); if (!sec) return;
             const wrap = document.getElementById(`plan-wrap-${m}`), img = document.getElementById(`plan-img-${m}`);
             const tools = document.getElementById(`plan-tools-${m}`), hint = document.getElementById(`plan-hint-${m}`);
-            const upload = document.getElementById(`plan-upload-${m}`);
+            const upload = document.getElementById(`plan-upload-${m}`), sel = document.getElementById(`plan-sel-${m}`);
             const gBtn = document.getElementById(`gutachten-btn-${m}`);
             if (gBtn) gBtn.classList.toggle('hidden', !currentPlan?.hasGutachten);
-            if (currentPlan && currentPlan.dataUrl) {
-                img.src = currentPlan.dataUrl; wrap.classList.remove('hidden'); sec.classList.remove('print:hidden');
-                tools.style.display = 'inline-flex'; upload.style.display = 'none';
-                hint.textContent = `Nummer wählen und auf den Plan tippen, um die Stelle zu markieren. Erneutes Tippen verschiebt den Marker. Blasse Marker gehören zu den anderen Versuchen.`;
+            const plans = currentPlan?.plans || [];
+            const p = selectedPlan(m);
+            sel.innerHTML = plans.map((pl, i) => `<option value="${pl.id}">Plan ${i + 1}: ${esc(planTitle(pl))}</option>`).join('');
+            sel.value = p?.id || ''; sel.style.display = plans.length > 1 ? '' : 'none';
+            upload.style.display = window.currentOpenProjectId ? '' : 'none';
+            upload.textContent = plans.length ? '+ Plan' : '🗺️ Lageplan hochladen';
+            if (p && p.dataUrl) {
+                img.src = p.dataUrl; wrap.classList.remove('hidden'); sec.classList.remove('print:hidden');
+                tools.style.display = 'inline-flex';
+                hint.textContent = `Nummer wählen und auf den Plan tippen, um die Stelle zu markieren. Erneutes Tippen verschiebt den Marker.${plans.length > 1 ? ' Liegt der Punkt auf einem anderen Plan, oben den Plan wechseln.' : ''} Blasse Marker gehören zu den anderen Versuchen.`;
             } else {
                 img.removeAttribute('src'); wrap.classList.add('hidden'); sec.classList.add('print:hidden');
-                tools.style.display = 'none'; upload.style.display = window.currentOpenProjectId ? '' : 'none';
-                hint.innerHTML = planMissingHtml(currentPlan, m) || 'Für dieses Projekt ist noch kein Lageplan hinterlegt.';
+                tools.style.display = 'none';
+                hint.innerHTML = planMissingHtml(p, m) || 'Für dieses Projekt ist noch kein Lageplan hinterlegt.';
             }
+            syncPlanZoom(m, p?.id, !!p?.dataUrl);
             refreshPlanNumbers(m);
             renderPlanMarkers(m);
         }
 
         function renderPlanMarkers(m) {
             const box = document.getElementById(`plan-markers-${m}`); if (!box) return;
+            const pid = selectedPlan(m)?.id;
             let html = '';
             Object.entries(PLAN_MODULES).forEach(([o, cfg]) => {
                 if (o === m) return;
-                (currentPlan?.otherMarkers?.[o] || []).forEach(mk => { html += markerHtml(mk, cfg.color, cfg.prefix + mk.nr, { small: true, faded: true }); });
+                (currentPlan?.otherMarkers?.[o] || []).filter(mk => mk.plan === pid).forEach(mk => { html += markerHtml(mk, cfg.color, cfg.prefix + mk.nr, { small: true, faded: true }); });
             });
-            (planState[m]?.markers || []).forEach(mk => { html += markerHtml(mk, PLAN_MODULES[m].color, mk.nr); });
+            (planState[m]?.markers || []).filter(mk => (mk.plan || currentPlan?.firstId) === pid).forEach(mk => { html += markerHtml(mk, PLAN_MODULES[m].color, mk.nr); });
             box.innerHTML = html;
         }
 
         function refreshPlanNumbers(m) {
             const sel = document.getElementById(`plan-nr-${m}`); if (!sel) return;
             const markers = planState[m]?.markers || [];
-            const marked = new Set(markers.map(mk => mk.nr));
+            const plans = currentPlan?.plans || [];
+            const pid = selectedPlan(m)?.id;
+            const where = new Map(markers.map(mk => [mk.nr, mk.plan || currentPlan?.firstId]));
             const count = Math.max(PLAN_MODULES[m].count(), ...markers.map(mk => mk.nr), 1);
             const prev = parseInt(sel.value);
+            const tag = n => {
+                if (!where.has(n)) return '';
+                if (plans.length < 2 || where.get(n) === pid) return ' ✓';
+                const i = plans.findIndex(p => p.id === where.get(n));
+                return i >= 0 ? ` ✓ (Plan ${i + 1})` : ' ✓';
+            };
             sel.innerHTML = Array.from({ length: count }, (_, i) => i + 1)
-                .map(n => `<option value="${n}">${PLAN_MODULES[m].label} ${n}${marked.has(n) ? ' ✓' : ''}</option>`).join('');
-            const firstOpen = Array.from({ length: count }, (_, i) => i + 1).find(n => !marked.has(n));
+                .map(n => `<option value="${n}">${PLAN_MODULES[m].label} ${n}${tag(n)}</option>`).join('');
+            const firstOpen = Array.from({ length: count }, (_, i) => i + 1).find(n => !where.has(n));
             sel.value = String(prev && prev <= count ? prev : (firstOpen || 1));
         }
 
         function placePlanMarker(e, m) {
-            if (!currentPlan?.dataUrl) return;
+            const p = selectedPlan(m);
+            if (!p?.dataUrl) return;
+            if (Date.now() - planPinchEnd < 500) return;   // fingers lifted after zooming, not a tap
             if (!planState[m]) planState[m] = { markers: [] };
             const s = planState[m];
             const rect = document.getElementById(`plan-img-${m}`).getBoundingClientRect();
             const x = Math.min(100, Math.max(0, (e.clientX - rect.left) / rect.width * 100));
             const y = Math.min(100, Math.max(0, (e.clientY - rect.top) / rect.height * 100));
             const sel = document.getElementById(`plan-nr-${m}`); const nr = parseInt(sel.value) || 1;
-            s.markers = s.markers.filter(mk => mk.nr !== nr).concat([{ nr, x: +x.toFixed(2), y: +y.toFixed(2) }]).sort((a, b) => a.nr - b.nr);
+            // a point lies on one plan only: setting it here moves it away from any other plan
+            s.markers = s.markers.filter(mk => mk.nr !== nr).concat([{ nr, x: +x.toFixed(2), y: +y.toFixed(2), plan: p.id }]).sort((a, b) => a.nr - b.nr);
             renderPlanMarkers(m);
             // Jump to the next number that has no marker yet
             const count = Math.max(PLAN_MODULES[m].count(), nr);
@@ -1881,20 +2101,63 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
 
         function getPlanPayload(m) {
-            const markers = planState[m]?.markers || [];
+            const firstId = currentPlan?.firstId;
+            const markers = (planState[m]?.markers || []).map(mk => (mk.plan || !firstId) ? mk : { ...mk, plan: firstId });
             return markers.length ? { markers } : null;
         }
 
         async function loadPlanForModule(m, lageplan) {
             planState[m] = { markers: (lageplan && lageplan.markers) || [] };
             await ensureProjectPlan(window.currentOpenProjectId, true);
+            // keep the plan chosen before if it still exists, otherwise the plan of the first marker
+            const plans = currentPlan?.plans || [];
+            if (!plans.some(p => p.id === planSel[m])) {
+                const firstMk = planState[m].markers[0];
+                planSel[m] = (firstMk && plans.some(p => p.id === firstMk.plan)) ? firstMk.plan : (plans[0]?.id || null);
+            }
             renderPlan(m);
         }
 
         // ---------- project page ----------
         function updateStartFileLabel(input, labelId) {
-            const f = input.files && input.files[0];
-            document.getElementById(labelId).textContent = f ? f.name : 'Keine Datei';
+            const files = Array.from(input.files || []);
+            document.getElementById(labelId).textContent = !files.length ? 'Keine Datei' : files.length === 1 ? files[0].name : `${files.length} Dateien: ${files.map(f => f.name).join(', ')}`;
+        }
+
+        // Lageplan card on the project page: tabs for several plans, markers of all modules on the chosen plan
+        function renderProjectPlans() {
+            const plans = currentPlan?.plans || [];
+            const p = selectedPlan('pp');
+            const tabs = document.getElementById('pp-plan-tabs');
+            tabs.classList.toggle('hidden', plans.length < 2);
+            tabs.innerHTML = plans.map((pl, i) => `<button onclick="ppPlanSel='${pl.id}';renderProjectPlans()" class="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase max-w-full truncate ${pl.id === p?.id ? 'bg-blue-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">Plan ${i + 1}: ${esc(planTitle(pl))}</button>`).join('');
+            const has = !!p?.dataUrl;
+            const empty = document.getElementById('pp-plan-empty');
+            empty.classList.toggle('hidden', has);
+            empty.innerHTML = p ? (planMissingHtml(p, 'pp') || 'Plan auf diesem Gerät nicht verfügbar.') : 'Noch kein Lageplan hinterlegt.';
+            document.getElementById('pp-plan-wrap').classList.toggle('hidden', !has);
+            document.getElementById('pp-plan-legend').classList.toggle('hidden', !has);
+            document.getElementById('pp-plan-actions').classList.toggle('hidden', !p);
+            document.getElementById('pp-plan-upload-btn').textContent = plans.length ? '+ Weiterer Plan' : 'Hochladen';
+            if (has) document.getElementById('pp-plan-img').src = p.dataUrl;
+            initPlanZoom('pp'); syncPlanZoom('pp', p?.id, has);
+            let mh = '';
+            Object.entries(PLAN_MODULES).forEach(([m, cfg]) => (currentPlan?.otherMarkers?.[m] || []).filter(mk => mk.plan === p?.id).forEach(mk => { mh += markerHtml(mk, cfg.color, cfg.prefix + mk.nr); }));
+            document.getElementById('pp-plan-markers').innerHTML = mh;
+            document.getElementById('pp-plan-hint').textContent = has ? `Markiert wird direkt im jeweiligen Versuch.${plans.length > 1 ? ' Jeder Plan zeigt die Punkte, die auf ihm gesetzt wurden.' : ''}` : '';
+        }
+        function renderProjectGutachten(project) {
+            const list = projectDocList(project, 'bodengutachten');
+            document.getElementById('pp-bg-empty').classList.toggle('hidden', list.length > 0);
+            document.getElementById('pp-bg-upload-btn').textContent = list.length ? '+ Weiteres' : 'Hochladen';
+            document.getElementById('pp-bg-list').innerHTML = list.map(e => `
+                <div class="bg-slate-50 rounded-xl p-3 flex items-center justify-between gap-3">
+                    <span class="text-xs font-bold text-slate-700 truncate">📄 ${esc(e.name)}</span>
+                    <span class="flex gap-2 shrink-0">
+                        <button onclick="openProjectGutachten('${e.id}')" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Öffnen</button>
+                        <button onclick="removeGutachten('${e.id}')" class="bg-white border border-slate-200 text-red-500 px-3 py-2 rounded-lg text-[10px] font-black uppercase" title="Aus dem Projekt entfernen">✕</button>
+                    </span>
+                </div>`).join('');
         }
 
         function moduleStatus(project, m) {
@@ -1922,26 +2185,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
             const pd = project.data?.projekt || {};
             document.getElementById('pp-meta').textContent = [pd.pruefer && `Prüfer: ${pd.pruefer}`, pd.email && `Protokoll: ${pd.email}`].filter(Boolean).join(' · ');
 
-            // Lageplan with the markers of all three modules
-            const plan = await ensureProjectPlan(projectId, true);
-            const has = !!plan.dataUrl;
-            document.getElementById('pp-plan-empty').classList.toggle('hidden', has);
-            document.getElementById('pp-plan-empty').innerHTML = planMissingHtml(plan, 'pp') || 'Noch kein Lageplan hinterlegt.';
-            document.getElementById('pp-plan-wrap').classList.toggle('hidden', !has);
-            document.getElementById('pp-plan-legend').classList.toggle('hidden', !has);
-            document.getElementById('pp-plan-upload-btn').textContent = has ? 'Ersetzen' : 'Hochladen';
-            if (has) document.getElementById('pp-plan-img').src = plan.dataUrl;
-            let mh = '';
-            Object.entries(PLAN_MODULES).forEach(([m, cfg]) => (plan.otherMarkers[m] || []).forEach(mk => { mh += markerHtml(mk, cfg.color, cfg.prefix + mk.nr); }));
-            document.getElementById('pp-plan-markers').innerHTML = mh;
-            document.getElementById('pp-plan-hint').textContent = has ? 'Markiert wird direkt im jeweiligen Versuch.' : '';
-
-            // Bodengutachten
-            const bg = project.bodengutachten;
-            document.getElementById('pp-bg-empty').classList.toggle('hidden', !!bg);
-            document.getElementById('pp-bg-file').classList.toggle('hidden', !bg);
-            document.getElementById('pp-bg-name').textContent = bg ? bg.name : '';
-            document.getElementById('pp-bg-upload-btn').textContent = bg ? 'Ersetzen' : 'Hochladen';
+            // Lagepläne with the markers of all three modules, Bodengutachten list
+            if (window.ppPlanProject !== projectId) { ppPlanSel = null; window.ppPlanProject = projectId; }
+            await ensureProjectPlan(projectId, true);
+            renderProjectPlans();
+            renderProjectGutachten(project);
 
             // Module cards
             document.getElementById('pp-modules').innerHTML = Object.entries(PLAN_MODULES).map(([m, cfg]) => {
@@ -2747,10 +2995,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
         function isPhotoDoc(d) { return !d.kind && /^image\//.test(d.type || 'image/jpeg') && !!(d.data || d.datenBase64); }
         function photoModuleOf(d) { return REPORT_MODULES.find(x => d.module === x.moduleType || String(d.name || '').startsWith(x.moduleType + '_Foto')) || null; }
 
-        // Lageplan with the markers of the given modules burnt in -> JPEG data URL (null without plan)
-        async function planImageWithMarkers(project, mods) {
-            if (!project?.lageplan?.docId) return null;
-            const doc = await idbGet('documents', project.lageplan.docId);
+        // Markers of a module that lie on a plan (markers without plan id belong to the first plan)
+        function markersOnPlan(project, key, planId) {
+            const refs = projectDocList(project, 'lageplan');
+            return (project.data?.moduleData?.[key]?.lageplan?.markers || []).filter(mk => (mk.plan || refs[0]?.id) === planId);
+        }
+        // "B1" or, with several plans, "B1 · Plan 2" ('' if the point is not marked)
+        function markerLabel(project, key, prefix, nr) {
+            const refs = projectDocList(project, 'lageplan');
+            const mk = (project.data?.moduleData?.[key]?.lageplan?.markers || []).find(x => String(x.nr) === String(nr));
+            if (!mk) return '';
+            const i = refs.findIndex(r => r.id === (mk.plan || refs[0]?.id));
+            return prefix + nr + (refs.length > 1 && i >= 0 ? ` · Plan ${i + 1}` : '');
+        }
+        // A Lageplan (planId, default: the first) with the markers of the given modules burnt in -> JPEG data URL (null without plan)
+        async function planImageWithMarkers(project, mods, planId) {
+            const refs = projectDocList(project, 'lageplan');
+            const ref = refs.find(r => r.id === planId) || refs[0];
+            if (!ref) return null;
+            const doc = await idbGet('documents', ref.docId);
             if (!doc) return null;
             const img = await loadImageEl(asDataUrl(doc.data || doc.datenBase64, 'image/jpeg'));
             const f = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -2761,7 +3024,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
                 const r = Math.max(14, c.width * 0.02);
                 mods.forEach(m => {
                     const cfg = PLAN_MODULES[m];
-                    (md[cfg.key]?.lageplan?.markers || []).forEach(mk => {
+                    markersOnPlan(project, cfg.key, ref.id).forEach(mk => {
                         const x = mk.x / 100 * c.width, y = mk.y / 100 * c.height;
                         const label = withPrefix ? cfg.prefix + mk.nr : String(mk.nr);
                         const w = r * 2 + Math.max(0, label.length - 2) * r * 0.7;
@@ -2853,7 +3116,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
                         const sch = LB_SCHEMAS[v.richtung] || LB_SCHEMAS.druck;
                         const t = stageTableHtml(v.rows || []);
                         blocks.push(`<div class="blk${i > 0 ? ' page-break' : ''}"><h3>Prüfung ${i + 1} · <span>${esc(sch.label)}</span></h3>
-                            ${kvTable([['Fundament', esc(v.fundament)], ['Richtung', esc(sch.label)], ['Prüflast (100 %)', v.prueflast100 ? esc(v.prueflast100) + ' kN' : ''], ['Einbaudrehmoment', v.einbaudrehmoment ? esc(v.einbaudrehmoment) + ' Nm' : ''], ['GPS', gpsCell(v.gps)], ['Marker im Lageplan', (d.lageplan?.markers || []).some(mk => mk.nr === i + 1) ? 'B' + (i + 1) : '']])}
+                            ${kvTable([['Fundament', esc(v.fundament)], ['Richtung', esc(sch.label)], ['Prüflast (100 %)', v.prueflast100 ? esc(v.prueflast100) + ' kN' : ''], ['Einbaudrehmoment', v.einbaudrehmoment ? esc(v.einbaudrehmoment) + ' Nm' : ''], ['GPS', gpsCell(v.gps)], ['Marker im Lageplan', esc(markerLabel(project, 'belastungspruefung', 'B', i + 1))]])}
                             ${String(v.richtung || '').startsWith('h_') ? '<div class="hint">Horizontal: Prüflast gem. aBG ca. 3 % der Vertikallast.</div>' : ''}
                             <div style="height:7px"></div>${t.html}${trialSummaryHtml(t.st)}</div>`);
                         const ch = chartHtml(t.st.points, sch);
@@ -2887,8 +3150,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
                 // Lageplan with this module's markers (the full report shows one plan with all points instead)
                 if (!full && (d.lageplan?.markers || []).length) {
-                    const img = await planImageWithMarkers(project, [mod.m]).catch(() => null);
-                    if (img) blocks.push(`<div class="blk page-break plan"><h3>Lageplan · ${esc(mod.moduleType)}</h3><img src="${img}"><div class="legend"><span><i style="background:${PLAN_MODULES[mod.m].color}"></i>Nummer = ${esc(PLAN_MODULES[mod.m].label)}</span></div></div>`);
+                    const refs = projectDocList(project, 'lageplan');
+                    for (const [pi, ref] of refs.entries()) {
+                        if (!markersOnPlan(project, mod.key, ref.id).length) continue;
+                        const img = await planImageWithMarkers(project, [mod.m], ref.id).catch(() => null);
+                        if (img) blocks.push(`<div class="blk page-break plan"><h3>Lageplan${refs.length > 1 ? ` ${pi + 1} · <span>${esc(planTitle(ref))}</span>` : ''} · ${esc(mod.moduleType)}</h3><img src="${img}"><div class="legend"><span><i style="background:${PLAN_MODULES[mod.m].color}"></i>Nummer = ${esc(PLAN_MODULES[mod.m].label)}</span></div></div>`);
+                    }
                 }
                 // Photos taken in this module
                 blocks.push(...await photoBlocks(await projectPhotos(project.id, mod.moduleType), `Fotodokumentation · ${mod.moduleType}`));
@@ -2904,18 +3171,19 @@ Check your Browserslist config to be sure that your targets are set up correctly
             const md = project.data?.moduleData || {};
             const out = [];
             const docs = await projectDocs(project.id);
-            // Lageplan (always, if there is one) with the points of every module
-            if (project.lageplan?.docId) {
-                const markMods = Object.keys(PLAN_MODULES).filter(m => (md[PLAN_MODULES[m].key]?.lageplan?.markers || []).length);
-                const img = await planImageWithMarkers(project, markMods).catch(() => null);
-                if (img) {
-                    const legend = markMods.map(m => `<span><i style="background:${PLAN_MODULES[m].color}"></i>${markMods.length > 1 ? PLAN_MODULES[m].prefix + '… = ' : 'Nummer = '}${esc(PLAN_MODULES[m].moduleType)} (${esc(PLAN_MODULES[m].label)})</span>`).join('');
-                    out.push(`<div class="blk page-break plan"><h2>Lageplan</h2><img src="${img}"><div class="legend">${legend || '<span>Keine Punkte markiert</span>'}</div></div>`);
-                }
+            // Every Lageplan (also without markers) with the points of every module that lie on it
+            const refs = projectDocList(project, 'lageplan');
+            for (const [pi, ref] of refs.entries()) {
+                const markMods = Object.keys(PLAN_MODULES).filter(m => markersOnPlan(project, PLAN_MODULES[m].key, ref.id).length);
+                const img = await planImageWithMarkers(project, markMods, ref.id).catch(() => null);
+                if (!img) continue;
+                const legend = markMods.map(m => `<span><i style="background:${PLAN_MODULES[m].color}"></i>${markMods.length > 1 ? PLAN_MODULES[m].prefix + '… = ' : 'Nummer = '}${esc(PLAN_MODULES[m].moduleType)} (${esc(PLAN_MODULES[m].label)})</span>`).join('');
+                const title = refs.length > 1 ? `Lageplan ${pi + 1} von ${refs.length} · ${esc(planTitle(ref))}` : 'Lageplan';
+                out.push(`<div class="blk page-break plan"><h2>${title}</h2><img src="${img}"><div class="legend">${legend || '<span>Keine Punkte markiert</span>'}</div></div>`);
             }
             // All GPS coordinates in one table
             const pts = [];
-            const markerOf = (key, prefix, nr) => (md[key]?.lageplan?.markers || []).some(mk => String(mk.nr) === String(nr)) ? prefix + nr : '';
+            const markerOf = (key, prefix, nr) => markerLabel(project, key, prefix, nr);
             (md.belastungspruefung?.versuche || []).forEach((v, i) => { if (gpsLatLon(v.gps) || gpsText(v.gps)) pts.push(['Belastungsprüfung', 'Prüfung ' + (i + 1), v.fundament, markerOf('belastungspruefung', 'B', i + 1), v.gps]); });
             if (md.drehmoment?.gps) pts.push(['Drehmoment', 'Modul', '', '', md.drehmoment.gps]);
             (md.drehmoment?.rows || []).forEach(r => { if (gpsLatLon(r.gps) || gpsText(r.gps)) pts.push(['Drehmoment', 'Punkt ' + (r.nr || ''), r.sfTyp, markerOf('drehmoment', 'D', r.nr), r.gps]); });
@@ -3150,9 +3418,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
             if (!res.ok) { const err = new Error(`Drive ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`); err.status = res.status; throw err; }
             return res.blob();
         }
-        // field: 'lageplan' | 'bodengutachten'. Stores the file under the docId the project expects.
-        async function fetchProjectDocFromDrive(project, field) {
-            const ref = project?.[field];
+        // kind: 'lageplan' | 'bodengutachten', ref: entry of the project's list. Stores the file under the docId the project expects.
+        async function fetchDocFromDrive(project, kind, ref) {
+            const field = kind;
             if (!ref?.driveId) throw new Error('Datei ist nicht in Google Drive gespeichert.');
             let blob;
             try { blob = await driveDownload(ref.driveId); }
@@ -3205,7 +3473,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
         // docDriveIds: { docId: driveFileId } of uploaded plan / soil report, kept on the project (synced)
         async function saveProjectDriveInfo(projectId, drive, docDriveIds = {}) {
             const p = await idbGet('projects', projectId); if (!p) return;
-            ['lageplan', 'bodengutachten'].forEach(f => { if (p[f]?.docId && docDriveIds[p[f].docId]) p[f].driveId = docDriveIds[p[f].docId]; });
+            ['lageplan', 'bodengutachten'].forEach(kind => {
+                const list = projectDocList(p, kind);
+                if (list.some(e => docDriveIds[e.docId] && e.driveId !== docDriveIds[e.docId]))
+                    setProjectDocList(p, kind, list.map(e => docDriveIds[e.docId] ? { ...e, driveId: docDriveIds[e.docId] } : e));
+            });
             p.drive = { ...drive, lastSync: new Date().toISOString() }; p.savedAt = nowIso();
             await idbPut('projects', p);
             if (currentUser) syncToFirebase();
@@ -3309,9 +3581,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
                     catch (e) { console.warn('PDF für ZIP nicht erstellt (offline?)', e); }
                 }
 
-                const planMods = Object.keys(PLAN_MODULES).filter(m => (project.data?.moduleData?.[PLAN_MODULES[m].key]?.lageplan?.markers || []).length);
-                const planImg = await planImageWithMarkers(project, planMods).catch(() => null);
-                if (planImg) zip.file('Lageplan mit Markierungen.jpg', planImg.split(',')[1], { base64: true });
+                const planRefs = projectDocList(project, 'lageplan');
+                for (const [pi, ref] of planRefs.entries()) {
+                    const planMods = Object.keys(PLAN_MODULES).filter(m => markersOnPlan(project, PLAN_MODULES[m].key, ref.id).length);
+                    const planImg = await planImageWithMarkers(project, planMods, ref.id).catch(() => null);
+                    const fname = planRefs.length > 1 ? safeFileName(`Lageplan ${pi + 1} – ${planTitle(ref)} mit Markierungen`) + '.jpg' : 'Lageplan mit Markierungen.jpg';
+                    if (planImg) zip.file(fname, planImg.split(',')[1], { base64: true });
+                }
 
                 const unterlagen = zip.folder('Unterlagen'), fotos = zip.folder('Fotos');
                 const used = new Set();
@@ -3925,8 +4201,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
                 // Lageplan / Bodengutachten chosen on the start page
                 const planIn = document.getElementById('input-lageplan'), gutIn = document.getElementById('input-bodengutachten');
                 try {
-                    if (planIn.files && planIn.files[0]) await setProjectDocument(projectEntry.id, 'lageplan', planIn.files[0]);
-                    if (gutIn.files && gutIn.files[0]) await setProjectDocument(projectEntry.id, 'bodengutachten', gutIn.files[0]);
+                    for (const f of Array.from(planIn.files || [])) await addProjectDocument(projectEntry.id, 'lageplan', f);
+                    for (const f of Array.from(gutIn.files || [])) await addProjectDocument(projectEntry.id, 'bodengutachten', f);
                 } catch (docErr) {
                     console.error(docErr);
                     showSaveToast('Projekt angelegt, aber eine Datei konnte nicht gespeichert werden: ' + (docErr.message || docErr), true);
