@@ -1791,7 +1791,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
             for (const e of projectDocList(project, 'bodengutachten')) list.push({ ...e, local: !!(await idbGet('documents', e.docId)) });
             gutachtenCache = { projectId: project.id, list };
         }
-        const driveViewUrl = id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+        // authuser: Google opens the link with the account the files belong to (the one signed in to the app),
+        // even if another Google account is the default on this phone - otherwise Drive asks for access rights
+        const withDriveAccount = url => currentUser?.email ? url + (url.includes('?') ? '&' : '?') + 'authuser=' + encodeURIComponent(currentUser.email) : url;
+        const driveViewUrl = id => withDriveAccount(`https://drive.google.com/file/d/${encodeURIComponent(id)}/view`);
         function openInNewTab(url) {
             const w = window.open(url, '_blank');
             if (!w) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
@@ -3588,7 +3591,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         function updateDriveLink(link) {
             const a = document.getElementById('pp-drive-link'); if (!a) return;
-            a.classList.toggle('hidden', !link); if (link) a.href = link;
+            a.classList.toggle('hidden', !link); if (link) a.href = withDriveAccount(link);
         }
         function updateDriveUI() {
             const s = document.getElementById('pp-drive-status');
